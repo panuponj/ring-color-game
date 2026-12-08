@@ -1,0 +1,330 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<title>ชูห่วงให้ถูกสี</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Mali:wght@500;700&display=swap" rel="stylesheet">
+<style>
+/* VOICE: อบอุ่น สนุก ตัวใหญ่ อ่านง่ายสำหรับเด็กเล็ก
+   IDEA: เวทีละครสัตว์ — ห่วงสีลอยอยู่กลางเวที
+   PICTURE: การ์ดสีใหญ่เต็มจอ + กล้องหน้าเป็นกระจกมุมจอ
+   COLOUR/TYPE: ฟ้าคราม พื้นเข้ม ห่วงสีสด / Mali
+   LAYOUT: เต็มจอ แนวนอนหรือแนวตั้ง ปุ่มใหญ่ 64px+ */
+:root{--bg:#14215c;--bg2:#1d2f7a;--ink:#fff;--soft:#c9d3ff;--ok:#3ddc84;--bad:#ff6b6b}
+*{box-sizing:border-box;min-width:0;-webkit-tap-highlight-color:transparent}
+html,body{height:100%}
+body{margin:0;background:radial-gradient(circle at 50% 20%,var(--bg2),var(--bg) 70%);color:var(--ink);
+  font:18px/1.45 Mali,"Thonburi",system-ui,sans-serif;overflow:hidden;user-select:none;-webkit-user-select:none;
+  padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left)}
+.scr{position:fixed;inset:0;display:none;flex-direction:column;align-items:center;justify-content:center;gap:22px;padding:24px;
+  padding-top:max(24px,env(safe-area-inset-top))}
+.scr.on{display:flex}
+h1{font-size:clamp(40px,7vw,72px);line-height:1.05;margin:0;text-align:center;text-shadow:0 4px 0 #0007}
+h2{font-size:clamp(28px,4vw,40px);margin:0;text-align:center}
+p{margin:0;color:var(--soft);text-align:center;max-width:640px}
+button{font:inherit;font-weight:700;border:0;border-radius:22px;padding:18px 34px;min-height:64px;font-size:24px;cursor:pointer;
+  background:#fff;color:var(--bg);box-shadow:0 6px 0 #0005;transition:transform .08s}
+button:active{transform:translateY(4px);box-shadow:0 2px 0 #0005}
+button.big{font-size:34px;padding:22px 56px;background:#ffd23f}
+button.ghost{background:#ffffff22;color:#fff;box-shadow:none}
+button.sm{font-size:18px;min-height:48px;padding:10px 18px;border-radius:16px}
+.row{display:flex;flex-wrap:wrap;gap:14px;justify-content:center}
+.rings{display:flex;gap:12px}
+.ring{width:56px;height:56px;border-radius:50%;border:12px solid var(--c);box-shadow:0 4px 0 #0005,inset 0 3px 0 #0003}
+.hero .ring{width:90px;height:90px;border-width:18px;animation:bob 2s ease-in-out infinite}
+.hero .ring:nth-child(2){animation-delay:.25s}.hero .ring:nth-child(3){animation-delay:.5s}.hero .ring:nth-child(4){animation-delay:.75s}
+@keyframes bob{50%{transform:translateY(-14px)}}
+.hist{font-size:16px;color:var(--soft);text-align:center}
+/* settings */
+.panel{background:#ffffff14;border-radius:26px;padding:22px;width:min(720px,100%);display:grid;gap:18px;max-height:70vh;overflow:auto}
+.lbl{font-weight:700;margin-bottom:8px}
+.chip{background:#ffffff22;color:#fff;box-shadow:none;font-size:20px;min-height:52px;padding:8px 18px;border:3px solid transparent;display:flex;gap:10px;align-items:center}
+.chip.sel{background:#fff;color:var(--bg);border-color:#ffd23f}
+.dot{width:24px;height:24px;border-radius:50%;background:var(--c);display:inline-block}
+input[type=range]{width:100%;height:40px;accent-color:#ffd23f}
+/* game */
+#game{justify-content:flex-start;padding:16px}
+.top{display:flex;width:100%;justify-content:space-between;align-items:center;gap:12px}
+.stars{font-size:30px;letter-spacing:2px;color:#ffd23f}
+.card{flex:1;width:100%;display:flex;align-items:center;justify-content:center;position:relative}
+.target{width:min(62vmin,520px);aspect-ratio:1;border-radius:50%;display:flex;align-items:center;justify-content:center;flex-direction:column;
+  border:min(9vmin,72px) solid var(--c);background:#ffffff10;transition:border-color .2s,transform .3s;position:relative}
+.target .word{font-size:clamp(44px,9vmin,96px);font-weight:700;line-height:1;text-shadow:0 4px 0 #0006}
+.target .hint{font-size:22px;color:var(--soft)}
+.target.pop{animation:pop .5s}
+@keyframes pop{30%{transform:scale(1.12)}}
+svg.prog{position:absolute;inset:-6%;width:112%;height:112%;transform:rotate(-90deg);pointer-events:none}
+.timer{width:100%;height:18px;border-radius:9px;background:#ffffff22;overflow:hidden}
+.timer i{display:block;height:100%;width:100%;background:#ffd23f;border-radius:9px;transition:width .1s linear}
+.cam{position:fixed;right:16px;bottom:16px;width:min(30vw,260px);aspect-ratio:4/3;border-radius:20px;overflow:hidden;border:5px solid #fff;
+  background:#000;box-shadow:0 8px 24px #0008;z-index:5}
+.cam video{width:100%;height:100%;object-fit:cover;transform:scaleX(-1)}
+.cam .seen{position:absolute;left:8px;top:8px;padding:4px 12px;border-radius:12px;font-size:16px;font-weight:700;background:#000a}
+.cam.hide{display:none}
+.parent{position:fixed;left:16px;bottom:16px;display:flex;gap:10px;z-index:5}
+.msg{position:fixed;inset:0;display:none;align-items:center;justify-content:center;flex-direction:column;gap:10px;font-size:clamp(60px,12vw,130px);
+  font-weight:700;text-shadow:0 6px 0 #0006;pointer-events:none;z-index:9}
+.msg.on{display:flex;animation:zoom .9s ease-out}
+.msg small{font-size:30px}
+@keyframes zoom{from{transform:scale(.4);opacity:0}30%{transform:scale(1.1);opacity:1}}
+/* calibrate */
+#cal{justify-content:flex-start}
+.calcam{position:relative;width:min(92vw,640px);aspect-ratio:4/3;border-radius:24px;overflow:hidden;border:5px solid #fff;background:#000}
+.calcam video{width:100%;height:100%;object-fit:cover;transform:scaleX(-1)}
+.calcam .aim{position:absolute;left:50%;top:50%;width:30%;aspect-ratio:1;transform:translate(-50%,-50%);border:5px dashed #fff;border-radius:50%}
+.bars{width:min(92vw,640px);display:grid;gap:6px}
+.bar{display:grid;grid-template-columns:90px 1fr 60px;align-items:center;gap:10px;font-size:16px}
+.bar b{height:14px;border-radius:7px;background:var(--c);width:0}
+.bar span{text-align:right}
+.err{background:#ff6b6b33;border-radius:18px;padding:16px 20px;max-width:640px;text-align:center}
+@media (prefers-reduced-motion:reduce){*{animation:none!important}}
+@media (max-width:700px){.cam{width:34vw}}
+</style>
+</head>
+<body>
+
+<!-- HOME -->
+<section class="scr on" id="home">
+  <div class="rings hero" id="heroRings"></div>
+  <h1>ชูห่วงให้ถูกสี</h1>
+  <p>ถือห่วงสีไว้ในมือ ดูหรือฟังว่าเกมบอกสีอะไร แล้วชูห่วงสีนั้นขึ้นให้กล้องเห็น</p>
+  <div class="row">
+    <button class="big" id="bPlay">เริ่มเล่น</button>
+  </div>
+  <div class="row">
+    <button class="ghost" id="bCal">สอนสีห่วง</button>
+    <button class="ghost" id="bSet">ตั้งค่า</button>
+  </div>
+  <div class="hist" id="hist"></div>
+  <div class="err" id="camErr" hidden></div>
+</section>
+
+<!-- SETTINGS -->
+<section class="scr" id="set">
+  <h2>ตั้งค่า (สำหรับพ่อแม่)</h2>
+  <div class="panel">
+    <div><div class="lbl">สีห่วงที่มี</div><div class="row" id="colorChips" style="justify-content:flex-start"></div></div>
+    <div><div class="lbl">แบบฝึก</div><div class="row" id="modeChips" style="justify-content:flex-start"></div>
+      <p id="modeDesc" style="text-align:left;margin-top:8px;font-size:16px"></p></div>
+    <div><div class="lbl">จำนวนข้อ</div><div class="row" id="roundChips" style="justify-content:flex-start"></div></div>
+    <div><div class="lbl">เวลาต่อข้อ</div><div class="row" id="timeChips" style="justify-content:flex-start"></div></div>
+    <div><div class="lbl">ต้องชูค้างไว้: <span id="holdV"></span> วินาที</div><input type="range" id="hold" min="0.3" max="2" step="0.1"></div>
+    <div><div class="lbl">ความไวของกล้อง: <span id="sensV"></span></div><input type="range" id="sens" min="1" max="10" step="1">
+      <p style="text-align:left;font-size:15px">ค่าสูง = เห็นห่วงเล็ก/ไกลได้ง่ายขึ้น แต่อาจจับสีผิดจากของรอบตัว</p></div>
+    <div class="row" style="justify-content:flex-start">
+      <button class="chip" id="voiceT"></button>
+      <button class="chip" id="camT"></button>
+    </div>
+  </div>
+  <button class="big" id="bSetDone">เสร็จแล้ว</button>
+</section>
+
+<!-- CALIBRATE -->
+<section class="scr" id="cal">
+  <h2>สอนสีห่วง</h2>
+  <p>ถือห่วงให้อยู่ในวงกลมกลางจอ แล้วแตะปุ่มสีนั้น ทำทีละสี (ไม่ต้องทำก็เล่นได้ แต่ทำแล้วแม่นขึ้น)</p>
+  <div class="calcam"><video id="vCal" playsinline muted autoplay></video><div class="aim"></div></div>
+  <div class="row" id="calBtns"></div>
+  <div class="bars" id="bars"></div>
+  <div class="row"><button class="ghost sm" id="bCalReset">ล้างค่าที่สอน</button><button class="big" id="bCalDone">เสร็จแล้ว</button></div>
+</section>
+
+<!-- GAME -->
+<section class="scr" id="game">
+  <div class="top">
+    <button class="ghost sm" id="bQuit">ออก</button>
+    <div class="stars" id="stars"></div>
+    <div id="roundLbl" style="font-size:22px;font-weight:700"></div>
+  </div>
+  <div class="timer"><i id="timerBar"></i></div>
+  <div class="card">
+    <div class="target" id="target">
+      <svg class="prog" viewBox="0 0 100 100"><circle cx="50" cy="50" r="47" fill="none" stroke="#fff" stroke-width="3" stroke-linecap="round"
+        id="progC" pathLength="100" stroke-dasharray="0 100"/></svg>
+      <div class="word" id="word"></div>
+      <div class="hint" id="hint"></div>
+    </div>
+  </div>
+  <div class="parent"><button class="ghost sm" id="bPass">✓ ผ่าน</button><button class="ghost sm" id="bSkip">ข้าม</button></div>
+</section>
+
+<!-- END -->
+<section class="scr" id="end">
+  <h1 id="endTitle">เก่งมาก!</h1>
+  <div class="stars" id="endStars" style="font-size:56px"></div>
+  <p id="endText" style="font-size:24px;color:#fff"></p>
+  <div class="row"><button class="big" id="bAgain">เล่นอีกครั้ง</button><button class="ghost" id="bHome">หน้าแรก</button></div>
+</section>
+
+<div class="cam hide" id="camBox"><video id="vGame" playsinline muted autoplay></video><div class="seen" id="seen"></div></div>
+<div class="msg" id="msg"></div>
+<canvas id="cv" width="96" height="72" hidden></canvas>
+
+<script>
+{
+const COLORS=[
+  {id:'red',name:'แดง',c:'#e53935',h:355},
+  {id:'orange',name:'ส้ม',c:'#fb8c00',h:28},
+  {id:'yellow',name:'เหลือง',c:'#fdd835',h:52},
+  {id:'green',name:'เขียว',c:'#43a047',h:125},
+  {id:'blue',name:'น้ำเงิน',c:'#1e63e9',h:215},
+  {id:'purple',name:'ม่วง',c:'#8e44ad',h:280},
+  {id:'pink',name:'ชมพู',c:'#ff5fa8',h:330}];
+const MODES=[
+  {id:'see',name:'ดูสี',d:'เห็นวงสีและชื่อสี พร้อมเสียงบอก — เหมาะเริ่มต้น'},
+  {id:'hear',name:'ฟังเสียง',d:'ไม่โชว์สี ต้องฟังให้ดีแล้วชูตาม — ฝึกฟังคำสั่ง'},
+  {id:'trick',name:'ไม่หลงสี',d:'ชื่อสีกับสีที่เห็นไม่ตรงกัน ให้ชูตาม "ชื่อที่ได้ยิน" — ฝึกจดจ่อขั้นสูง'}];
+const $=id=>document.getElementById(id);
+const store={get(k,d){try{const v=localStorage.getItem('ring.'+k);return v?JSON.parse(v):d}catch(e){return d}},
+  set(k,v){try{localStorage.setItem('ring.'+k,JSON.stringify(v))}catch(e){}}};
+const S=Object.assign({colors:['red','yellow','green','blue'],mode:'see',rounds:10,time:8,hold:0.8,sens:5,voice:true,showCam:true},store.get('settings',{}));
+let cal=store.get('cal',{});
+const col=id=>COLORS.find(c=>c.id===id);
+const saveS=()=>store.set('settings',S);
+
+/* ---------- color math ---------- */
+function hsv(r,g,b){const mx=Math.max(r,g,b),mn=Math.min(r,g,b),d=mx-mn;let h=0;
+  if(d){if(mx===r)h=((g-b)/d)%6;else if(mx===g)h=(b-r)/d+2;else h=(r-g)/d+4;h*=60;if(h<0)h+=360}
+  return[h,mx?d/mx:0,mx/255]}
+const hdist=(a,b)=>{const d=Math.abs(a-b)%360;return d>180?360-d:d};
+function profile(id){const c=cal[id];return c?{h:c.h,s:Math.max(.35,c.s*.6),v:Math.max(.18,c.v*.45),tol:16}:{h:col(id).h,s:.45,v:.25,tol:20}}
+
+/* ---------- camera ---------- */
+let stream=null;
+async function startCam(){
+  if(stream)return true;
+  if(!navigator.mediaDevices||!navigator.mediaDevices.getUserMedia){showErr('เบราว์เซอร์นี้เปิดกล้องไม่ได้ ต้องเปิดผ่านลิงก์ https:// ใน Safari');return false}
+  try{stream=await navigator.mediaDevices.getUserMedia({video:{facingMode:'user',width:{ideal:640},height:{ideal:480}},audio:false});
+    for(const v of[$('vGame'),$('vCal')]){v.srcObject=stream;v.play().catch(()=>{})}
+    $('camErr').hidden=true;return true}
+  catch(e){showErr('เปิดกล้องไม่ได้ ('+e.name+') — อนุญาตกล้องให้ Safari หรือใช้ปุ่ม "✓ ผ่าน" ตอนเล่นแทน');return false}}
+function showErr(t){const e=$('camErr');e.textContent=t;e.hidden=false}
+const cv=$('cv'),ctx=cv.getContext('2d',{willReadFrequently:true});
+function grab(video){if(!stream||video.readyState<2)return null;ctx.drawImage(video,0,0,96,72);return ctx.getImageData(0,0,96,72).data}
+/* returns fraction of frame for each active color */
+function analyse(video,ids){const d=grab(video);if(!d)return null;
+  const P=ids.map(profile),cnt=ids.map(()=>0),n=d.length/4;
+  for(let i=0;i<d.length;i+=4){const[h,s,v]=hsv(d[i],d[i+1],d[i+2]);if(s<.33||v<.16)continue;
+    let best=-1,bd=999;for(let k=0;k<P.length;k++){const p=P[k];if(s<p.s||v<p.v)continue;const dd=hdist(h,p.h);if(dd<p.tol&&dd<bd){bd=dd;best=k}}
+    if(best>=0)cnt[best]++}
+  const o={};ids.forEach((id,k)=>o[id]=cnt[k]/n);return o}
+const minArea=()=>0.055-S.sens*0.005; // sens 1..10 -> 5%..0.5%
+
+/* ---------- sound & voice ---------- */
+let ac=null;
+function tone(f,t=.15,type='sine',when=0,vol=.25){try{ac=ac||new(window.AudioContext||window.webkitAudioContext)();
+  const o=ac.createOscillator(),g=ac.createGain(),s=ac.currentTime+when;o.type=type;o.frequency.value=f;
+  g.gain.setValueAtTime(vol,s);g.gain.exponentialRampToValueAtTime(.001,s+t);o.connect(g).connect(ac.destination);o.start(s);o.stop(s+t)}catch(e){}}
+const yay=()=>[523,659,784,1047].forEach((f,i)=>tone(f,.25,'triangle',i*.09));
+const oops=()=>{tone(300,.25,'square',0,.1);tone(220,.35,'square',.18,.1)};
+let thVoice=null;
+function loadVoice(){const vs=speechSynthesis.getVoices();thVoice=vs.find(v=>/th/i.test(v.lang))||null}
+if('speechSynthesis'in window){loadVoice();speechSynthesis.onvoiceschanged=loadVoice}
+function say(t){if(!S.voice||!('speechSynthesis'in window))return;speechSynthesis.cancel();const u=new SpeechSynthesisUtterance(t);
+  u.lang='th-TH';if(thVoice)u.voice=thVoice;u.rate=.9;u.pitch=1.15;speechSynthesis.speak(u)}
+
+/* ---------- screens ---------- */
+function show(id){document.querySelectorAll('.scr').forEach(s=>s.classList.toggle('on',s.id===id));
+  $('camBox').classList.toggle('hide',!(id==='game'&&S.showCam&&stream))}
+function renderHome(){
+  $('heroRings').innerHTML=S.colors.slice(0,4).map(id=>`<div class="ring" style="--c:${col(id).c}"></div>`).join('');
+  const h=store.get('hist',[]);
+  $('hist').textContent=h.length?'ครั้งล่าสุด: '+h.slice(-3).reverse().map(x=>`${x.date} ถูก ${x.ok}/${x.n}${x.avg?' เฉลี่ย '+x.avg+' วิ':''}`).join(' · '):''}
+function chips(el,items,isSel,onTap){el.innerHTML=items.map((it,i)=>`<button class="chip${isSel(it)?' sel':''}" data-i="${i}">${it.c?`<span class="dot" style="--c:${it.c}"></span>`:''}${it.name}</button>`).join('');
+  el.onclick=e=>{const b=e.target.closest('button');if(!b)return;onTap(items[+b.dataset.i]);renderSet()}}
+function renderSet(){
+  chips($('colorChips'),COLORS,c=>S.colors.includes(c.id),c=>{if(S.colors.includes(c.id)){if(S.colors.length>2)S.colors=S.colors.filter(x=>x!==c.id)}else S.colors.push(c.id)});
+  chips($('modeChips'),MODES,m=>m.id===S.mode,m=>S.mode=m.id);
+  $('modeDesc').textContent=MODES.find(m=>m.id===S.mode).d;
+  chips($('roundChips'),[5,10,15,20].map(n=>({name:n+' ข้อ',n})),x=>x.n===S.rounds,x=>S.rounds=x.n);
+  chips($('timeChips'),[5,8,12,20].map(n=>({name:n+' วินาที',n})),x=>x.n===S.time,x=>S.time=x.n);
+  $('hold').value=S.hold;$('holdV').textContent=S.hold;$('sens').value=S.sens;$('sensV').textContent=S.sens;
+  $('voiceT').textContent='เสียงพูด: '+(S.voice?'เปิด':'ปิด');$('camT').textContent='โชว์ภาพกล้อง: '+(S.showCam?'เปิด':'ปิด');saveS()}
+$('hold').oninput=e=>{S.hold=+e.target.value;$('holdV').textContent=S.hold;saveS()};
+$('sens').oninput=e=>{S.sens=+e.target.value;$('sensV').textContent=S.sens;saveS()};
+$('voiceT').onclick=()=>{S.voice=!S.voice;renderSet()};
+$('camT').onclick=()=>{S.showCam=!S.showCam;renderSet()};
+$('bSet').onclick=()=>{renderSet();show('set')};
+$('bSetDone').onclick=()=>{renderHome();show('home')};
+
+/* ---------- calibration ---------- */
+let calLoop=0;
+function renderCal(){
+  $('calBtns').innerHTML=S.colors.map(id=>{const c=col(id),k=cal[id];
+    return`<button class="chip${k?' sel':''}" data-id="${id}"><span class="dot" style="--c:${k?`hsl(${k.h},80%,50%)`:c.c}"></span>${c.name}${k?' ✓':''}</button>`}).join('');
+  $('bars').innerHTML=S.colors.map(id=>`<div class="bar"><span style="text-align:left">${col(id).name}</span><b id="bar-${id}" style="--c:${col(id).c}"></b><span id="pct-${id}">0%</span></div>`).join('')}
+$('calBtns').onclick=e=>{const b=e.target.closest('button');if(!b)return;const d=grab($('vCal'));if(!d){showErr('ยังไม่มีภาพจากกล้อง');return}
+  let sx=0,sy=0,ss=[],vv=[];
+  for(let y=26;y<46;y++)for(let x=38;x<58;x++){const i=(y*96+x)*4,[h,s,v]=hsv(d[i],d[i+1],d[i+2]);if(s<.3||v<.15)continue;
+    sx+=Math.cos(h*Math.PI/180);sy+=Math.sin(h*Math.PI/180);ss.push(s);vv.push(v)}
+  if(ss.length<20){say('ยังมองไม่เห็นสี ลองถือห่วงให้อยู่ในวงกลม');oops();return}
+  const med=a=>a.sort((p,q)=>p-q)[a.length>>1];let h=Math.atan2(sy,sx)*180/Math.PI;if(h<0)h+=360;
+  cal[b.dataset.id]={h:Math.round(h),s:med(ss),v:med(vv)};store.set('cal',cal);tone(880,.15);renderCal()};
+$('bCalReset').onclick=()=>{cal={};store.set('cal',cal);renderCal()};
+$('bCal').onclick=async()=>{renderCal();show('cal');await startCam();cancelAnimationFrame(calLoop);
+  const tick=()=>{if(!$('cal').classList.contains('on'))return;const r=analyse($('vCal'),S.colors);
+    if(r)for(const id of S.colors){const p=r[id];$('bar-'+id).style.width=Math.min(100,p/minArea()*50)+'%';$('pct-'+id).textContent=(p*100).toFixed(1)+'%'}
+    calLoop=requestAnimationFrame(tick)};tick()};
+$('bCalDone').onclick=()=>{renderHome();show('home')};
+
+/* ---------- game ---------- */
+let G=null;
+function flash(html,color){const m=$('msg');m.innerHTML=html;m.style.color=color||'#fff';m.classList.remove('on');void m.offsetWidth;m.classList.add('on');
+  clearTimeout(flash.t);flash.t=setTimeout(()=>m.classList.remove('on'),1100)}
+async function startGame(){
+  say(' ');tone(1,.01);await startCam();
+  G={n:S.rounds,i:0,ok:0,miss:0,times:[],last:null,raf:0};show('game');nextRound()}
+function nextRound(){
+  if(G.i>=G.n)return endGame();
+  G.i++;let t;do t=S.colors[Math.floor(Math.random()*S.colors.length)];while(t===G.last&&S.colors.length>1);G.last=t;
+  const c=col(t),tg=$('target');let ink=c.c;
+  if(S.mode==='trick'){const o=S.colors.filter(x=>x!==t);ink=col(o[Math.floor(Math.random()*o.length)]).c}
+  if(S.mode==='hear'){tg.style.setProperty('--c','#ffffff55');$('word').textContent='?';$('hint').textContent='ฟังให้ดีนะ';$('word').style.color='#fff'}
+  else{tg.style.setProperty('--c',ink);$('word').textContent=c.name;$('word').style.color=S.mode==='trick'?ink:'#fff';$('hint').textContent=S.mode==='trick'?'ชูตามชื่อที่ได้ยิน':'ชูห่วงสีนี้'}
+  $('roundLbl').textContent=`ข้อ ${G.i}/${G.n}`;$('stars').textContent='★'.repeat(G.ok);
+  $('progC').setAttribute('stroke-dasharray','0 100');$('timerBar').style.width='100%';
+  Object.assign(G,{target:t,start:0,held:0,wrong:0,base:null,baseUntil:performance.now()+700,done:false,prev:performance.now()});
+  say(`ชูสี${c.name}`);
+  cancelAnimationFrame(G.raf);G.start=performance.now()+700;G.raf=requestAnimationFrame(loop)}
+function loop(now){
+  if(!G||G.done)return;const dt=Math.min(.1,(now-G.prev)/1000);G.prev=now;
+  const r=stream?analyse($('vGame'),S.colors):null;
+  if(r){
+    if(now<G.baseUntil){G.base=G.base?Object.fromEntries(S.colors.map(id=>[id,Math.min(G.base[id],r[id])])):r}
+    const b=G.base||{},net=id=>r[id]-(b[id]||0)*0.8,ma=minArea();
+    let top=null,tv=0;for(const id of S.colors){const v=net(id);if(v>ma&&v>tv){tv=v;top=id}}
+    const sb=$('seen');sb.textContent=top?'เห็น: '+col(top).name:'มองหาห่วง…';sb.style.color=top?col(top).c:'#fff';
+    if(now>=G.start){
+      if(top===G.target)G.held+=dt;else G.held=Math.max(0,G.held-dt*1.5);
+      if(top&&top!==G.target){G.wrong+=dt;if(G.wrong>1.2){G.wrong=-2;tone(250,.2,'square',0,.08);say(`ยังไม่ใช่ หาสี${col(G.target).name}`)}}
+    }
+  }
+  $('progC').setAttribute('stroke-dasharray',`${Math.min(100,G.held/S.hold*100)} 100`);
+  const el=Math.max(0,now-G.start)/1000;$('timerBar').style.width=Math.max(0,100-el/S.time*100)+'%';
+  if(G.held>=S.hold)return win();
+  if(el>=S.time)return lose();
+  G.raf=requestAnimationFrame(loop)}
+function win(){if(G.done)return;G.done=true;G.ok++;G.times.push(Math.max(0,(performance.now()-G.start)/1000));
+  $('target').classList.remove('pop');void $('target').offsetWidth;$('target').classList.add('pop');$('stars').textContent='★'.repeat(G.ok);
+  yay();const praise=['เก่งมาก!','ถูกต้อง!','เยี่ยมเลย!','สุดยอด!'][Math.floor(Math.random()*4)];flash(praise+'<small>★</small>','#ffd23f');say(praise);setTimeout(nextRound,1600)}
+function lose(){if(G.done)return;G.done=true;G.miss++;oops();flash(`<small>ห่วงสี</small>${col(G.target).name}`,col(G.target).c);say(`ไม่เป็นไร ข้อต่อไปนะ`);setTimeout(nextRound,1800)}
+function endGame(){cancelAnimationFrame(G.raf);const avg=G.times.length?(G.times.reduce((a,b)=>a+b,0)/G.times.length).toFixed(1):null;
+  const r=G.ok/G.n;$('endTitle').textContent=r>=.8?'เก่งมาก!':r>=.5?'ดีมากเลย!':'พยายามได้ดี!';
+  $('endStars').textContent='★'.repeat(Math.round(r*5))+'☆'.repeat(5-Math.round(r*5));
+  $('endText').textContent=`ถูก ${G.ok} จาก ${G.n} ข้อ${avg?` · ชูได้ในเฉลี่ย ${avg} วินาที`:''}`;
+  const d=new Date(),h=store.get('hist',[]);h.push({date:`${d.getDate()}/${d.getMonth()+1}`,ok:G.ok,n:G.n,avg,mode:S.mode});store.set('hist',h.slice(-30));
+  show('end');yay();say($('endTitle').textContent);G=null}
+$('bPlay').onclick=startGame;$('bAgain').onclick=startGame;
+$('bHome').onclick=()=>{renderHome();show('home')};
+$('bQuit').onclick=()=>{if(G){G.done=true;cancelAnimationFrame(G.raf);G=null}speechSynthesis&&speechSynthesis.cancel();renderHome();show('home')};
+$('bPass').onclick=()=>G&&!G.done&&win();
+$('bSkip').onclick=()=>G&&!G.done&&lose();
+renderHome();
+}
+</script>
+</body>
+</html>
